@@ -1,0 +1,15 @@
+# Optional. The app runs without Docker via embedded MongoDB.
+# Use this when you want a shared database for two API processes (Redis pub/sub).
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - krikbuzz_mongo:/data/db
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+volumes:
+  krikbuzz_mongo:
