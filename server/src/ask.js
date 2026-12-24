@@ -325,3 +325,17 @@ export function buildInningsSummary(balls) {
   const highlights = [highlight1, highlight2, highlight3];
   return { highlights, text: highlights.join(' ') };
 }
+
+export async function aiSummary(summary) {
+  if (!activeProvider()) return null;
+  const raw = await complete(
+    `Rewrite these 3 cricket highlights in a lively style. Return exactly 3 lines and nothing else.
+Do not add or change any number or name.
+${summary.highlights.join('\n')}`,
+    { timeout: 5000, maxTokens: 200 },
+  );
+  const lines = String(raw || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const grounded = lines.length === 3 && lines.every((line, i) =>
+    usesOnlyTheseNumbers(line, summary.highlights[i]) && usesOnlyTheseNames(line, summary.highlights[i]));
+  return grounded ? { ...summary, highlights: lines, text: lines.join(' '), ai: true } : null;
+}
