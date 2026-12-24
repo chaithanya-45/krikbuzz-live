@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api, liveSocket } from '../api.js';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -15,6 +15,7 @@ export default function Match() {
   const [answer, setAnswer] = useState('');
   const [text, setText] = useState('');
 
+  const [tab, setTab] = useState('Live');
   const refresh = () => api('/matches/demo').then((d) => setMatch(d.match));
   const fail = (err) => setNotice(err.message);
 
@@ -97,69 +98,101 @@ export default function Match() {
     mic.start();
   }
 
+  const last = balls[0];
+  const thisOver = last
+    ? balls.filter((b) => b.cycle === last.cycle && b.innings === last.innings && b.over === last.over).reverse()
+    : [];
+  const tone = (label) => (label === 'W' ? 'out' : label === '4' || label === '6' ? 'big' : '');
+
   return (
     <>
-      <section aria-label="Scoreboard">
-        <p className="muted">{match.title} · {status}</p>
-        <p className="score">{score.battingShort} {score.runs}/{score.wickets} <small>({score.overs})</small></p>
-        <p>Run rate {score.runRate}{score.need > 0 && ` · Need ${score.need} from ${score.ballsLeft} balls`}</p>
+      <section className="hero" aria-label="Scoreboard">
+        <p className="row between"><span>{match.title} · T5</span><span className="pill">{status}</span></p>
+        <p className="team">{score.battingTeam}</p>
+        <p className="score">{score.runs}/{score.wickets} <small>{score.overs} ov</small></p>
+        <p>CRR {score.runRate}{score.target ? ` · Target ${score.target}` : ''}{score.need > 0 ? ` · Need ${score.need} off ${score.ballsLeft}` : ''}</p>
+        {last && <p>🏏 {last.batsman} · 🎯 {last.bowler}</p>}
+        <div className="row" aria-label="This over">
+          {thisOver.map((b) => <span key={b.seq} className={`ball ${tone(b.label)}`}>{b.label}</span>)}
+        </div>
       </section>
       {notice && <p role="alert">{notice}</p>}
 
-      <section>
-        <h2>Predict</h2>
-        {open.open ? (
-          <>
-            <p>Runs in over {open.over}?</p>
-            <div className="row">{['0-5', '6-10', '11+'].map((b) => <button key={b} onClick={() => predict(b)}>{b}</button>)}</div>
-          </>
-        ) : <p>Predictions are closed for now.</p>}
-      </section>
+      <nav className="tabs" aria-label="Match sections">
+        {['Live', 'Predict', 'Ask', 'Chat'].map((t) => (
+          <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setNotice(''); }}>{t}</button>
+        ))}
+      </nav>
 
-      <section>
-        <h2>Ball by ball</h2>
-        {balls.length === 0 && <p>Waiting for the next ball…</p>}
-        <ul className="feed" aria-live="polite">
-          {balls.map((b) => (
-            <li key={b.seq}>
-              <strong className="badge">{b.label}</strong>
-              <span><small>Over {b.over}{b.ballInOver ? `.${b.ballInOver}` : ''}</small><br />{b.commentary}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {summary && (
+      {tab === 'Live' && (
         <section>
-          <h2>Innings {summary.innings} summary</h2>
-          <ul>{summary.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+          {balls.length === 0 && <p>Waiting for the next ball…</p>}
+          <ul className="feed" aria-live="polite">
+            {balls.map((b, i) => {
+              const prev = balls[i - 1];
+              const newInnings = prev && (prev.innings !== b.innings || prev.cycle !== b.cycle);
+              return (
+                <Fragment key={b.seq}>
+                  {newInnings && <li className="divider">{b.score.battingTeam} innings</li>}
+                  <li>
+                    <span className={`ball ${tone(b.label)}`}>{b.label}</span>
+                    <span><small>{b.score.overs} ov · {b.score.battingShort} {b.score.runs}/{b.score.wickets}</small><br />{b.commentary}</span>
+                  </li>
+                </Fragment>
+              );
+            })}
+          </ul>
+          {summary && (
+            <>
+              <h2>Last completed innings</h2>
+              <ul>{summary.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
+            </>
+          )}
         </section>
       )}
 
-      <section>
-        <h2>Ask the match</h2>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
-          <input aria-label="Your question" placeholder="Who is the top scorer?" value={question} onChange={(e) => setQuestion(e.target.value)} />
-          <button>Ask</button>
-          {Speech && <button type="button" onClick={listen}>Speak</button>}
-        </form>
-        <p aria-live="polite">{answer}</p>
-      </section>
+      {tab === 'Predict' && (
+        <>
+          <section>
+            <h2>{open.open ? `Runs in over ${open.over}?` : 'Predictions are closed'}</h2>
+            <p className="muted">10 points for the right range, 3 for the next one.</p>
+            {open.open && <div className="row">{['0-5', '6-10', '11+'].map((b) => <button className="choice" key={b} onClick={() => predict(b)}>{b}</button>)}</div>}
+          </section>
+          <section>
+            <h2>Leaderboard</h2>
+            {board.length === 0 ? <p>No points yet.</p> : <ol>{board.map((r) => <li key={r.userId}>{r.name} — {r.points} pts</li>)}</ol>}
+          </section>
+        </>
+      )}
 
-      <section>
-        <h2>Leaderboard</h2>
-        {board.length === 0 ? <p>No points yet.</p> : <ol>{board.map((r) => <li key={r.userId}>{r.name}: {r.points}</li>)}</ol>}
-      </section>
+      {tab === 'Ask' && (
+        <section>
+          <h2>Ask the match</h2>
+          <div className="row">
+            {['What is the score?', 'Who is the top scorer?', 'What was the last wicket?'].map((q) => (
+              <button key={q} onClick={() => { setQuestion(q); ask(q); }}>{q}</button>
+            ))}
+          </div>
+          <form className="row" onSubmit={(e) => { e.preventDefault(); ask(question); }}>
+            <input aria-label="Your question" placeholder="Ask about this match" value={question} onChange={(e) => setQuestion(e.target.value)} />
+            <button>Ask</button>
+            {Speech && <button type="button" onClick={listen}>🎤 Speak</button>}
+          </form>
+          <p aria-live="polite">{answer}</p>
+        </section>
+      )}
 
-      <section>
-        <h2>Fan chat</h2>
-        {chat.length === 0 && <p>Be the first to say something.</p>}
-        <ul className="chat" aria-live="polite">{chat.map((m, i) => <li key={i}><strong>{m.name}:</strong> {m.text}</li>)}</ul>
-        <form className="row" onSubmit={send}>
-          <input aria-label="Chat message" maxLength="300" required value={text} onChange={(e) => setText(e.target.value)} />
-          <button>Send</button>
-        </form>
-      </section>
+      {tab === 'Chat' && (
+        <section>
+          <h2>Fan chat</h2>
+          {chat.length === 0 && <p>Be the first to say something.</p>}
+          <ul className="chat" aria-live="polite">{chat.map((m, i) => <li key={i}><strong>{m.name}:</strong> {m.text}</li>)}</ul>
+          <form className="row" onSubmit={send}>
+            <input aria-label="Chat message" maxLength="300" required value={text} onChange={(e) => setText(e.target.value)} />
+            <button>Send</button>
+          </form>
+        </section>
+      )}
     </>
   );
 }
