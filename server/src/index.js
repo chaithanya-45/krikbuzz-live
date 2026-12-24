@@ -12,9 +12,10 @@ import { User, Match, Ball, Prediction, Chat, initModels } from './models.js';
 import { publicUser, signToken, hashPassword, verifyLogin, requireUser, requireAdmin } from './auth.js';
 import { createHub } from './hub.js';
 import { createBus, allowChat } from './bus.js';
+import { initPush, publicKey, saveSubscription, removeSubscription, notifyWicket } from './push.js';
 import { moderate } from './moderation.js';
 import { templateCommentary, writeCommentary } from './commentary.js';
-import { buildFacts, answerWithAi, buildInningsSummary, aiSummary } from './ask.js';
+import { buildFacts, answerWithAi, buildInningsSummary, aiSummary, buildScorecard } from './ask.js';
 import {
   BUCKETS, initialLive, bowlRandom, startSecondInnings, startNextCycle,
   predictionWindow, projectScore, pointsFor, bucketForRuns, ballIntervalMs,
@@ -58,6 +59,7 @@ async function bowl() {
   await Match.updateOne({ id: MATCH_ID }, { lastSeq: data.seq, score: delivery.score });
   const message = toMessage(doc.toObject());
   broadcast(message);
+  if (delivery.wicket) notifyWicket(data.commentary).catch((err) => console.error('push', err.message));
 
   if (delivery.overComplete) await scoreOver(delivery);
   if (delivery.inningsComplete) await summarise(delivery);
@@ -149,6 +151,18 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   res.json({ token: signToken(user), user: publicUser(user) });
 }));
 
+app.get('/api/push/key', (_req, res) => res.json({ key: publicKey() }));
+
+app.post('/api/push/subscribe', requireUser, wrap(async (req, res) => {
+  if (!(await saveSubscription(req.user.sub, req.body))) return fail(res, 400, 'Invalid subscription');
+  res.status(201).json({ ok: true });
+}));
+
+app.post('/api/push/unsubscribe', requireUser, wrap(async (req, res) => {
+  await removeSubscription(req.user.sub, req.body?.endpoint);
+  res.json({ ok: true });
+}));
+
 app.get('/api/matches', wrap(async (_req, res) => {
   const matches = await Match.find({}, '-_id id title venue format status lastSeq score').lean();
   res.json({ matches });
@@ -160,6 +174,12 @@ app.get('/api/matches/:id', wrap(async (_req, res) => {
   const { live, seq } = await current();
   const match = await Match.findOne({ id: MATCH_ID }, '-_id id title venue format status summary').lean();
   res.json({ match: { ...match, lastSeq: seq, score: projectScore(live), prediction: predictionWindow(live) } });
+}));
+
+app.get('/api/matches/:id/scorecard', wrap(async (_req, res) => {
+  const { live } = await current();
+  const balls = await Ball.find({ matchId: MATCH_ID, cycle: live.cycle }).sort({ seq: 1 }).lean();
+  res.json({ scorecard: buildScorecard(balls) });
 }));
 
 app.get('/api/matches/:id/balls', wrap(async (req, res) => {
@@ -259,6 +279,7 @@ wss.on('connection', async (ws, req) => {
 
 const db = await connectMongo();
 await initModels();
+await initPush();
 await Match.updateOne(
   { id: MATCH_ID },
   { $setOnInsert: { id: MATCH_ID, title: 'India vs Australia', venue: 'Demo Stadium', format: 'T5', status: 'live' } },

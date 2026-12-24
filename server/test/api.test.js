@@ -26,6 +26,9 @@ test('API contract', async (t) => {
   const [, feed] = await call('/matches/demo/balls?since=0');
   assert.equal(feed.balls[0].seq, 1);
 
+  assert.ok((await call('/push/key'))[1].key);
+  assert.equal((await call('/push/subscribe', { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } }, user.token))[0], 400);
+
   const bad = await call('/matches/demo/simulate', {}, user.token);
   assert.equal(bad[0], 403);
 

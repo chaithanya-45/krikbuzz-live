@@ -1,8 +1,14 @@
+import './env.js';
+import { randomBytes } from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
+// A missing or public default secret would let anyone forge an admin token, so use a random one instead.
+const set = process.env.JWT_SECRET;
+const jwtSecret = set && set !== 'change-me-in-production' ? set : randomBytes(32).toString('hex');
+
 function secret() {
-  return process.env.JWT_SECRET || 'krikbuzz-dev-secret-change-me';
+  return jwtSecret;
 }
 
 export function publicUser(user) {

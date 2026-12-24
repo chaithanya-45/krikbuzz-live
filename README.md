@@ -2,7 +2,7 @@
 
 Real-time cricket match centre: live score, predictions, fan chat and "Ask the match".
 
-Live link: TODO
+Live link: https://krikbuzz-live-79gb.onrender.com/
 
 ## Setup
 1. `npm install`
@@ -23,8 +23,8 @@ Live link: TODO
 | Predictions, leaderboard, chat, rate limit | Done |
 | AI commentary, Ask, moderation, innings summary | Done; TODO verify with a real key |
 | Voice Ask, offline scorecard | Done; TODO verify on the live link |
-| Redis with 2 instances | Written, not tested |
-| Push notifications | Not built |
+| Redis with 2 instances | Tested locally |
+| Wicket push notifications | Built; TODO verify on a phone |
 
 ## AI usage log
 - Cursor: generated the first server modules.
