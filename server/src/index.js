@@ -17,7 +17,7 @@ import { moderate } from './moderation.js';
 import { templateCommentary, writeCommentary } from './commentary.js';
 import { buildFacts, answerWithAi, buildInningsSummary, aiSummary, buildScorecard } from './ask.js';
 import {
-  BUCKETS, initialLive, bowlRandom, startSecondInnings, startNextCycle,
+  SIDES, BUCKETS, initialLive, bowlRandom, startSecondInnings, startNextCycle,
   predictionWindow, projectScore, pointsFor, bucketForRuns, ballIntervalMs,
 } from './cricket.js';
 
@@ -175,6 +175,11 @@ app.get('/api/matches/:id', wrap(async (_req, res) => {
   const match = await Match.findOne({ id: MATCH_ID }, '-_id id title venue format status summary').lean();
   res.json({ match: { ...match, lastSeq: seq, score: projectScore(live), prediction: predictionWindow(live) } });
 }));
+
+app.get('/api/matches/:id/players', (_req, res) => {
+  const players = Object.values(SIDES).flatMap((side) => side.players.map((name) => ({ name, team: side.name || side.team })));
+  res.json({ players });
+});
 
 app.get('/api/matches/:id/scorecard', wrap(async (_req, res) => {
   const { live } = await current();

@@ -30,3 +30,5 @@ Live link: https://krikbuzz-live-79gb.onrender.com/
 - Cursor: generated the first server modules.
 - Claude: planning, server entry and routes, website, tests, documents and debugging.
 - TODO: add your own changes and any Antigravity use.
+
+Player search profiles come from Wikipedia (CC BY-SA).

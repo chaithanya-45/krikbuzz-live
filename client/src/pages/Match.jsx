@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api, liveSocket } from '../api.js';
+import PlayerSearch from '../PlayerSearch.jsx';
 import Scorecard from '../Scorecard.jsx';
 import Alerts from '../Alerts.jsx';
 
@@ -183,7 +184,7 @@ export default function Match() {
               </>
             )}
           </section>
-          <div className="pane p-Card"><Scorecard visible={tab === 'Card'} seq={balls[0]?.seq} /></div>
+          <div className="pane p-Card"><PlayerSearch card={tab === 'Card'} seq={balls[0]?.seq} /><Scorecard visible={tab === 'Card'} seq={balls[0]?.seq} /></div>
         </div>
 
         <aside className="side">
