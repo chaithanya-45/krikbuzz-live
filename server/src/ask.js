@@ -55,7 +55,7 @@ export function detectIntent(question) {
   }
   if (/\btarget\b/.test(q)) return { intent: 'target' };
   if (/\b(run rate|\brr\b|scoring rate)\b/.test(q)) return { intent: 'run_rate' };
-  if (/\b(top scor|most runs|highest scor|leading scor)\b/.test(q)) return { intent: 'top_scorer' };
+  if (/\b(top scor|most runs|highest scor|leading scor)/.test(q)) return { intent: 'top_scorer' };
   if (/\b(most six|sixes)\b/.test(q)) return { intent: 'sixes' };
   if (/\b(most four|fours|boundaries)\b/.test(q)) return { intent: 'fours' };
   if (/\b(who is bowling|who s bowling|current bowler|bowling now)\b/.test(q)) return { intent: 'current_bowler' };
