@@ -17,3 +17,17 @@ button { cursor: pointer; }
 .feed, .chat { list-style: none; padding: 0; max-height: 320px; overflow-y: auto; overflow-wrap: anywhere; }
 .feed li { display: flex; gap: 10px; margin-bottom: 10px; }
 .badge { min-width: 40px; text-align: center; }
+:root { --green: #0a7d4f; }
+.hero { background: linear-gradient(135deg, #06452c, var(--green)); color: #fff; border: 0; }
+.hero p { margin: 4px 0; }
+.between { justify-content: space-between; }
+.pill { background: #fff2; padding: 2px 10px; border-radius: 99px; font-size: .8rem; }
+.team { font-weight: 600; }
+.ball { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #8884; font-weight: 700; }
+.ball.big { background: #f2b705; color: #111; }
+.ball.out { background: #d33; color: #fff; }
+.tabs { position: sticky; top: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 0; background: Canvas; }
+.tabs [aria-current], .choice { background: var(--green); color: #fff; border-color: var(--green); }
+.choice { flex: 1; padding: 16px; }
+.feed { max-height: none; }
+.divider { justify-content: center; font-weight: 700; opacity: .7; }
