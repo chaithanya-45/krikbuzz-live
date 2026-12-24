@@ -14,7 +14,7 @@ import { createHub } from './hub.js';
 import { createBus, allowChat } from './bus.js';
 import { moderate } from './moderation.js';
 import { templateCommentary, writeCommentary } from './commentary.js';
-import { buildFacts, answerWithAi, buildInningsSummary } from './ask.js';
+import { buildFacts, answerWithAi, buildInningsSummary, aiSummary } from './ask.js';
 import {
   BUCKETS, initialLive, bowlRandom, startSecondInnings, startNextCycle,
   predictionWindow, projectScore, pointsFor, bucketForRuns, ballIntervalMs,
@@ -54,6 +54,7 @@ async function bowl() {
   data.commentary = templateCommentary(data);
   const doc = await Ball.create({ ...data, stateAfter: next });
   cache = { live: next, seq: data.seq };
+  if (data.seq % 500 === 0) await Ball.deleteMany({ matchId: MATCH_ID, seq: { $lte: data.seq - 20000 } });
   await Match.updateOne({ id: MATCH_ID }, { lastSeq: data.seq, score: delivery.score });
   const message = toMessage(doc.toObject());
   broadcast(message);
@@ -97,6 +98,15 @@ async function summarise({ cycle, innings }) {
   const summary = { cycle, innings, ...buildInningsSummary(balls) };
   await Match.updateOne({ id: MATCH_ID }, { summary });
   broadcast({ type: 'summary', summary });
+
+  // The AI version replaces the template one later, without delaying the feed.
+  aiSummary(summary)
+    .then(async (better) => {
+      if (!better) return;
+      await Match.updateOne({ id: MATCH_ID }, { summary: better });
+      broadcast({ type: 'summary', summary: better });
+    })
+    .catch((err) => console.error('summary', err.message));
 }
 
 async function leaderboard() {

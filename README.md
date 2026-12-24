@@ -2,17 +2,31 @@
 
 Real-time cricket match centre: live score, predictions, fan chat and "Ask the match".
 
-## Run
+Live link: TODO
+
+## Setup
 1. `npm install`
-2. Copy `.env.example` to `.env`; set `MONGO_URL`, `JWT_SECRET`, `ADMIN_PASSWORD` and one LLM key.
+2. Copy `.env.example` to `.env` and set `MONGO_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and one LLM key.
 3. `npm run dev`, then open http://localhost:5173
 
-Production: `npm start` (builds the website; the API serves it). Tests: `npm test`.
+`npm start` builds and serves the production app. `npm test` runs the tests.
+`node scripts/loadtest.mjs <url>` connects 50 clients for one minute.
 
-## Design
-Simulator → MongoDB (each ball has a `seq`) → WebSocket hub → clients.
+## Test logins
+- Fan: TODO (sign up a demo account)
+- Admin: TODO (the demo admin set on the host)
 
-## Walkthrough
-- **Missed balls:** the client reconnects with its last `seq`. The server buffers live balls, sends the missed ones from the database, then the buffer, skipping duplicates.
-- **No invented stats:** code computes every answer. The LLM only rephrases it, and any new number or known player name is rejected.
-- **At 100,000 fans:** likely first limits are fan-out from one process and replay queries after mass reconnects. Next steps: several socket instances with Redis pub/sub, one simulator, and a cache of recent balls.
+## Feature status
+| Feature | Status |
+|---|---|
+| Auth and roles, live feed, replay | Done |
+| Predictions, leaderboard, chat, rate limit | Done |
+| AI commentary, Ask, moderation, innings summary | Done; TODO verify with a real key |
+| Voice Ask, offline scorecard | Done; TODO verify on the live link |
+| Redis with 2 instances | Written, not tested |
+| Push notifications | Not built |
+
+## AI usage log
+- Cursor: generated the first server modules.
+- Claude: planning, server entry and routes, website, tests, documents and debugging.
+- TODO: add your own changes and any Antigravity use.
