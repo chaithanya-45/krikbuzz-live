@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api, liveSocket } from '../api.js';
+import Scorecard from '../Scorecard.jsx';
+import Alerts from '../Alerts.jsx';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -51,7 +53,14 @@ export default function Match() {
     };
   }, []);
 
-  if (!match) return <p role="status">{notice || 'Loading match…'}</p>;
+  if (!match) {
+    return notice ? (
+      <section role="alert">
+        <p>Could not load the match: {notice}</p>
+        <button onClick={() => location.reload()}>Try again</button>
+      </section>
+    ) : <p role="status">Loading match…</p>;
+  }
   const score = balls[0]?.score || match.score;
   const open = match.prediction;
 
@@ -118,8 +127,10 @@ export default function Match() {
       </section>
       {notice && <p role="alert">{notice}</p>}
 
+      <Alerts />
+
       <nav className="tabs" aria-label="Match sections">
-        {['Live', 'Predict', 'Ask', 'Chat'].map((t) => (
+        {['Live', 'Card', 'Predict', 'Ask', 'Chat'].map((t) => (
           <button key={t} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setNotice(''); }}>{t}</button>
         ))}
       </nav>
@@ -150,6 +161,8 @@ export default function Match() {
           )}
         </section>
       )}
+
+      <Scorecard visible={tab === 'Card'} seq={balls[0]?.seq} />
 
       {tab === 'Predict' && (
         <>

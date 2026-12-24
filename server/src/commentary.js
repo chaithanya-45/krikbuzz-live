@@ -57,7 +57,7 @@ export async function writeCommentary(ball) {
     `Write one line of cricket commentary from these facts only.
 Do not add a player, fielder, shot, or number that is not in the facts.
 Facts: ${commentarySource(ball)}`,
-    { timeout: 4000, maxTokens: 80 },
+    { timeout: 4000, maxTokens: 80, background: true },
   );
   const clean = String(phrased || '').trim().replace(/^["']|["']$/g, '');
   if (commentaryIsGrounded(clean, ball)) return clean;

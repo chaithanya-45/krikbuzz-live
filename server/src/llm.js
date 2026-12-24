@@ -15,6 +15,14 @@ export function activeProvider() {
   return null;
 }
 
+let pausedUntil = 0;
+
+// The older Llama default was shut down in August 2026, so replace it even if .env still names it.
+function groqModel() {
+  const name = process.env.GROQ_MODEL;
+  return !name || name === 'llama-3.1-8b-instant' ? 'openai/gpt-oss-20b' : name;
+}
+
 async function postJson(url, { headers, body, timeout = 4000 }) {
   const res = await fetch(url, {
     method: 'POST',
@@ -22,13 +30,15 @@ async function postJson(url, { headers, body, timeout = 4000 }) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(timeout),
   });
+  if (res.status === 429) pausedUntil = Date.now() + 30_000;
   if (!res.ok) throw new Error(`LLM ${res.status}`);
   return res.json();
 }
 
-export async function complete(prompt, { timeout = 4000, maxTokens = 160 } = {}) {
+export async function complete(prompt, { timeout = 4000, maxTokens = 160, background = false } = {}) {
   const provider = activeProvider();
-  if (!provider) return null;
+  // After a rate-limit reply, pause commentary so chat moderation and Ask still get a turn.
+  if (!provider || (background && Date.now() < pausedUntil)) return null;
   try {
     if (provider === 'groq') {
       const data = await postJson('https://api.groq.com/openai/v1/chat/completions', {
@@ -38,9 +48,11 @@ export async function complete(prompt, { timeout = 4000, maxTokens = 160 } = {})
           'Content-Type': 'application/json',
         },
         body: {
-          model: process.env.GROQ_MODEL || 'llama-3.1-8b-instant',
+          model: groqModel(),
           temperature: 0.3,
-          max_tokens: maxTokens,
+          // This model thinks before answering, so leave room for that as well as the reply.
+          max_completion_tokens: maxTokens + 500,
+          ...(groqModel().startsWith('openai/gpt-oss') && { reasoning_effort: 'low', include_reasoning: false }),
           messages: [{ role: 'user', content: prompt }],
         },
       });

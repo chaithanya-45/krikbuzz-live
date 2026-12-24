@@ -26,8 +26,12 @@ button { cursor: pointer; }
 .ball { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: #8884; font-weight: 700; }
 .ball.big { background: #f2b705; color: #111; }
 .ball.out { background: #d33; color: #fff; }
-.tabs { position: sticky; top: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 0; background: Canvas; }
+.tabs { position: sticky; top: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 8px 0; background: Canvas; }
 .tabs [aria-current], .choice { background: var(--green); color: #fff; border-color: var(--green); }
 .choice { flex: 1; padding: 16px; }
 .feed { max-height: none; }
 .divider { justify-content: center; font-weight: 700; opacity: .7; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+th, td { text-align: right; padding: 4px; border-bottom: 1px solid #8884; }
+th:first-child, td:first-child { text-align: left; }
+.tabs button { padding: 8px 4px; }

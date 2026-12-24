@@ -281,8 +281,27 @@ export function answerQuestion(question, facts) {
   return { answer, allowModel };
 }
 
+// For unusual wording, the model only picks one of these questions. Code still computes the answer.
+const CANONICAL = [
+  'what is the score', 'who is the top scorer', 'what is the run rate', 'what is the target',
+  'who has the most wickets', 'who is bowling', 'who is batting', 'what was the last wicket',
+  'what is the partnership', 'how many extras', 'what happened in the last over',
+  'who has hit the most sixes', 'who has hit the most fours', 'who leads the predictions',
+];
+
+async function rephraseQuestion(question) {
+  if (detectIntent(question).intent !== 'unknown' || !activeProvider()) return question;
+  const raw = await complete(
+    `Which listed question means the same as the fan's question? Reply with its number only, or 0 if none does.
+${CANONICAL.map((q, i) => `${i + 1}. ${q}`).join('\n')}
+Fan's question: ${JSON.stringify(question)}`,
+    { timeout: 3000, maxTokens: 5 },
+  );
+  return CANONICAL[parseInt(raw, 10) - 1] || question;
+}
+
 export async function answerWithAi(question, facts) {
-  const base = answerQuestion(question, facts);
+  const base = answerQuestion(await rephraseQuestion(question), facts);
   if (!base.allowModel || !activeProvider()) return { answer: base.answer };
   const phrased = await complete(
     `Rephrase this cricket answer in one or two plain sentences.
@@ -338,4 +357,21 @@ ${summary.highlights.join('\n')}`,
   const grounded = lines.length === 3 && lines.every((line, i) =>
     usesOnlyTheseNumbers(line, summary.highlights[i]) && usesOnlyTheseNames(line, summary.highlights[i]));
   return grounded ? { ...summary, highlights: lines, text: lines.join(' '), ai: true } : null;
+}
+
+export function buildScorecard(balls) {
+  return [...new Set(balls.map((b) => b.innings))].sort().map((innings) => {
+    const own = balls.filter((b) => b.innings === innings);
+    const last = own.at(-1).score;
+    const out = new Set(own.filter((b) => b.wicket).map((b) => b.dismissed));
+    return {
+      innings,
+      team: last.battingTeam,
+      total: `${last.runs}/${last.wickets}`,
+      overs: last.overs,
+      extras: own.reduce((sum, b) => sum + (b.extras || 0), 0),
+      batters: batterRows(own).map((b) => ({ ...b, out: out.has(b.name) })),
+      bowlers: bowlerRows(own).map((b) => ({ name: b.name, overs: formatOvers(b.balls), runs: b.runs, wickets: b.wickets })),
+    };
+  });
 }
