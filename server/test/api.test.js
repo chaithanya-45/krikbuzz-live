@@ -29,6 +29,11 @@ test('API contract', async (t) => {
   assert.ok((await call('/push/key'))[1].key);
   assert.equal((await call('/push/subscribe', { endpoint: 'https://evil.example/x', keys: { p256dh: 'a', auth: 'b' } }, user.token))[0], 400);
 
+  const renamed = await call('/account', { name: 'B', role: 'admin' }, user.token);
+  assert.equal(renamed[1].user.name, 'B');
+  assert.equal(renamed[1].user.role, 'fan');
+  assert.equal((await call('/account', { currentPassword: 'wrong', newPassword: 'another123' }, user.token))[0], 400);
+
   const bad = await call('/matches/demo/simulate', {}, user.token);
   assert.equal(bad[0], 403);
 

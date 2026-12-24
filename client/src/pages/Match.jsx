@@ -2,11 +2,10 @@ import { Fragment, useEffect, useState } from 'react';
 import { api, liveSocket } from '../api.js';
 import PlayerSearch from '../PlayerSearch.jsx';
 import Scorecard from '../Scorecard.jsx';
-import Alerts from '../Alerts.jsx';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-export default function Match() {
+export default function Match({ tab }) {
   const [match, setMatch] = useState(null);
   const [balls, setBalls] = useState([]);
   const [chat, setChat] = useState([]);
@@ -18,7 +17,7 @@ export default function Match() {
   const [answer, setAnswer] = useState('');
   const [text, setText] = useState('');
 
-  const [tab, setTab] = useState('Live');
+  useEffect(() => setNotice(''), [tab]);
   const refresh = () => api('/matches/demo').then((d) => setMatch(d.match));
   const fail = (err) => setNotice(err.message);
 
@@ -128,6 +127,7 @@ export default function Match() {
 
   return (
     <>
+      {tab === 'Live' && (
       <section className="board" aria-label="Scoreboard">
         {shout && <p key={last.seq} className={`flash ${tone(last.label)}`} aria-hidden="true">{shout}</p>}
         <p className="row between"><span>{match.title}, {match.venue}</span><span className={`live ${status === 'Live' ? 'on' : ''}`}>{status}</span></p>
@@ -149,14 +149,8 @@ export default function Match() {
           {thisOver.map((b) => <span key={b.seq} className={`ball ${tone(b.label)}`}>{b.label}</span>)}
         </div>
       </section>
-      <Alerts />
+      )}
       {notice && <p className="notice" role="alert">{notice}</p>}
-
-      <nav className="tabs" aria-label="Match sections">
-        {['Live', 'Card', 'Predict', 'Ask', 'Chat'].map((t, i) => (
-          <button key={t} className={i > 1 ? 'side-tab' : ''} aria-current={tab === t ? 'page' : undefined} onClick={() => { setTab(t); setNotice(''); }}>{t === 'Card' ? 'Scorecard' : t}</button>
-        ))}
-      </nav>
 
       <div className="wrap" data-tab={tab}>
         <div>
@@ -184,10 +178,8 @@ export default function Match() {
               </>
             )}
           </section>
-          <div className="pane p-Card"><PlayerSearch card={tab === 'Card'} seq={balls[0]?.seq} /><Scorecard visible={tab === 'Card'} seq={balls[0]?.seq} /></div>
-        </div>
-
-        <aside className="side">
+          <div className="pane p-Scorecard"><Scorecard visible={tab === 'Scorecard'} seq={balls[0]?.seq} /></div>
+          <div className="pane p-Players"><PlayerSearch card={tab === 'Players'} seq={balls[0]?.seq} /></div>
           <section className="pane p-Predict">
             <h2>{open.open ? `Runs in over ${open.over}?` : 'Predictions are closed'}</h2>
             <p className="muted">10 points for the right range, 3 for the next one.</p>
@@ -218,7 +210,7 @@ export default function Match() {
               <button className="choice">Send</button>
             </form>
           </section>
-        </aside>
+        </div>
       </div>
     </>
   );
