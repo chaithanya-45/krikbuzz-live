@@ -1,4 +1,4 @@
-const CACHE = 'krikbuzz-v6';
+const CACHE = 'krikbuzz-v8';
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {

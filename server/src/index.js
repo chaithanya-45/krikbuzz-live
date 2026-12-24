@@ -163,6 +163,21 @@ app.post('/api/push/unsubscribe', requireUser, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+app.post('/api/account', requireUser, wrap(async (req, res) => {
+  const user = await User.findById(req.user.sub);
+  if (!user) return fail(res, 401, 'Sign in required');
+  const name = text(req.body?.name);
+  const newPassword = req.body?.newPassword;
+  if (name) user.name = name.slice(0, 40);
+  if (newPassword !== undefined) {
+    if (typeof newPassword !== 'string' || newPassword.length < 6) return fail(res, 400, 'Use at least 6 characters');
+    if (!(await verifyLogin(user, String(req.body.currentPassword || '')))) return fail(res, 400, 'Current password is wrong');
+    user.passwordHash = await hashPassword(newPassword);
+  }
+  await user.save();
+  res.json({ token: signToken(user), user: publicUser(user) });
+}));
+
 app.get('/api/matches', wrap(async (_req, res) => {
   const matches = await Match.find({}, '-_id id title venue format status lastSeq score').lean();
   res.json({ matches });
