@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { api, liveSocket } from '../api.js';
 import PlayerSearch from '../PlayerSearch.jsx';
+import Delivery from '../Delivery.jsx';
 import Scorecard from '../Scorecard.jsx';
 
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -18,6 +19,7 @@ export default function Match({ tab }) {
   const [text, setText] = useState('');
 
   useEffect(() => setNotice(''), [tab]);
+  const [shown, setShown] = useState(12);
   const refresh = () => api('/matches/demo').then((d) => setMatch(d.match));
   const fail = (err) => setNotice(err.message);
 
@@ -109,7 +111,8 @@ export default function Match({ tab }) {
 
   const last = balls[0];
   const inningsBalls = last ? balls.filter((b) => b.cycle === last.cycle && b.innings === last.innings) : [];
-  const thisOver = inningsBalls.filter((b) => b.over === last?.over).reverse();
+  const overBalls = (over) => inningsBalls.filter((b) => b.over === over).reverse();
+  const overs = last ? [['This over', last.over], ['Last over', last.over - 1]] : [];
   const tone = (label) => (label === 'W' ? 'out' : label === '4' ? 'four' : label === '6' ? 'six' : '');
   const shout = { W: 'Wicket!', 4: 'Four!', 6: 'Six!' }[last?.label];
   const sum = (list, key) => list.reduce((total, b) => total + (b[key] || 0), 0);
@@ -145,9 +148,14 @@ export default function Match({ tab }) {
             <div><p className="row between"><span>{last.bowler}</span><span><b>{figures}</b> ({Math.floor(legal / 6)}.{legal % 6})</span></p></div>
           </div>
         )}
-        <div className="row" aria-label="This over">
-          {thisOver.map((b) => <span key={b.seq} className={`ball ${tone(b.label)}`}>{b.label}</span>)}
-        </div>
+        {last && <Delivery ball={last} />}
+        {overs.filter(([, over]) => over > 0).map(([title, over]) => (
+          <div className="row" key={title}>
+            <small className="over-name">{title}</small>
+            {overBalls(over).map((b) => <span key={b.seq} className={`ball ${tone(b.label)}`}>{b.label}</span>)}
+            <b>{sum(overBalls(over), 'total')} runs</b>
+          </div>
+        ))}
       </section>
       )}
       {notice && <p className="notice" role="alert">{notice}</p>}
@@ -157,7 +165,7 @@ export default function Match({ tab }) {
           <section className="pane p-Live">
             {balls.length === 0 && <p>Waiting for the next ball…</p>}
             <ul className="feed" aria-live="polite">
-              {balls.map((b, i) => {
+              {balls.slice(0, shown).map((b, i) => {
                 const prev = balls[i - 1];
                 const newInnings = prev && (prev.innings !== b.innings || prev.cycle !== b.cycle);
                 return (
@@ -171,6 +179,8 @@ export default function Match({ tab }) {
                 );
               })}
             </ul>
+            {balls.length > shown && <button className="more" onClick={() => setShown(shown + 12)}>Show more</button>}
+            {shown > 12 && <button className="more" onClick={() => setShown(12)}>Show less</button>}
             {summary && (
               <>
                 <h2>Last completed innings</h2>
