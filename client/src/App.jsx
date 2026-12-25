@@ -3,8 +3,13 @@ import Login from './pages/Login.jsx';
 import Match from './pages/Match.jsx';
 import Account from './pages/Account.jsx';
 import Settings from './pages/Settings.jsx';
+import { turnOffAlerts } from './Alerts.jsx';
 
-const VIEWS = ['Live', 'Scorecard', 'Players', 'Predict', 'Ask', 'Chat', 'Account', 'Settings'];
+const GROUPS = {
+  Match: [['Live', '🔴'], ['Scorecard', '📋'], ['Players', '🔍']],
+  Fans: [['Predict', '🎯'], ['Ask', '💬'], ['Chat', '👥']],
+  You: [['Account', '👤'], ['Settings', '⚙️']],
+};
 
 function savedUser() {
   try {
@@ -30,7 +35,8 @@ export default function App() {
     localStorage.setItem('user', JSON.stringify(user));
     setUser(user);
   };
-  const signOut = () => {
+  const signOut = async () => {
+    await turnOffAlerts().catch(() => {});
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
@@ -55,8 +61,15 @@ export default function App() {
           <button className="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
         </div>
         <nav aria-label="Main">
-          {VIEWS.map((v) => (
-            <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => { setView(v); setMenu(false); }}>{v}</button>
+          {Object.entries(GROUPS).map(([group, items]) => (
+            <div key={group} className="group">
+              <small>{group}</small>
+              {items.map(([v, icon]) => (
+                <button key={v} aria-current={view === v ? 'page' : undefined} onClick={() => { setView(v); setMenu(false); }}>
+                  <span aria-hidden="true">{icon}</span> {v}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <button className="who" onClick={() => { setView('Account'); setMenu(false); }}>

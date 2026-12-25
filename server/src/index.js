@@ -122,6 +122,7 @@ async function leaderboard() {
 }
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors());
 app.use(express.json({ limit: '10kb' }));
@@ -129,6 +130,13 @@ app.use(express.json({ limit: '10kb' }));
 const wrap = (fn) => (req, res, next) => fn(req, res, next).catch(next);
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 const fail = (res, code, error) => res.status(code).json({ error });
+// Small in-memory limiter for login guessing and for Ask, which uses the AI quota.
+const hits = new Map();
+setInterval(() => hits.clear(), 60_000).unref();
+const tooMany = (key, max) => {
+  hits.set(key, (hits.get(key) || 0) + 1);
+  return hits.get(key) > max;
+};
 const demoOnly = (req, res, next) => (req.params.id === MATCH_ID ? next() : fail(res, 404, 'Match not found'));
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
@@ -140,13 +148,23 @@ app.post('/api/auth/signup', wrap(async (req, res) => {
   if (!/^\S+@\S+\.\S+$/.test(email) || !name || password.length < 6) {
     return fail(res, 400, 'Enter a name, a valid email and a password of at least 6 characters');
   }
+  if (name.length > 40) return fail(res, 400, 'Name must be 40 characters or fewer');
+  if (!(await moderate(name)).allow) return fail(res, 422, 'Choose a different name');
   if (await User.exists({ email })) return fail(res, 409, 'Email already registered');
-  const user = await User.create({ email, name, passwordHash: await hashPassword(password), role: 'fan' });
+  let user;
+  try {
+    user = await User.create({ email, name, passwordHash: await hashPassword(password), role: 'fan' });
+  } catch (err) {
+    if (err.code === 11000) return fail(res, 409, 'Email already registered');
+    throw err;
+  }
   res.status(201).json({ token: signToken(user), user: publicUser(user) });
 }));
 
 app.post('/api/auth/login', wrap(async (req, res) => {
-  const user = await User.findOne({ email: text(req.body?.email).toLowerCase() });
+  const email = text(req.body?.email).toLowerCase();
+  if (tooMany(`login:${req.ip}:${email}`, 10)) return fail(res, 429, 'Too many attempts. Wait a minute.');
+  const user = await User.findOne({ email });
   if (!(await verifyLogin(user, String(req.body?.password || '')))) return fail(res, 401, 'Wrong email or password');
   res.json({ token: signToken(user), user: publicUser(user) });
 }));
@@ -168,6 +186,8 @@ app.post('/api/account', requireUser, wrap(async (req, res) => {
   if (!user) return fail(res, 401, 'Sign in required');
   const name = text(req.body?.name);
   const newPassword = req.body?.newPassword;
+  if (tooMany(`account:${req.user.sub}`, 10)) return fail(res, 429, 'Too many attempts. Wait a minute.');
+  if (name && !(await moderate(name)).allow) return fail(res, 422, 'Choose a different name');
   if (name) user.name = name.slice(0, 40);
   if (newPassword !== undefined) {
     if (typeof newPassword !== 'string' || newPassword.length < 6) return fail(res, 400, 'Use at least 6 characters');
@@ -175,6 +195,7 @@ app.post('/api/account', requireUser, wrap(async (req, res) => {
     user.passwordHash = await hashPassword(newPassword);
   }
   await user.save();
+  await Prediction.updateMany({ userId: req.user.sub }, { name: user.name });
   res.json({ token: signToken(user), user: publicUser(user) });
 }));
 
@@ -249,6 +270,7 @@ app.post('/api/matches/:id/chat', requireUser, wrap(async (req, res) => {
 }));
 
 app.post('/api/matches/:id/ask', wrap(async (req, res) => {
+  if (tooMany(`ask:${req.ip}`, 30)) return fail(res, 429, 'Too many questions. Wait a minute.');
   const question = text(req.body?.question).slice(0, 300);
   if (!question) return fail(res, 400, 'Ask a question');
   const { live } = await current();
@@ -273,7 +295,19 @@ app.use((err, _req, res, _next) => {
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
 
+// Drop connections that stopped answering, such as phones that lost signal.
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (ws.isAlive === false) ws.terminate();
+    else {
+      ws.isAlive = false;
+      ws.ping();
+    }
+  }
+}, 30_000).unref();
+
 wss.on('connection', async (ws, req) => {
+  ws.on('pong', () => { ws.isAlive = true; });
   ws.on('error', () => {});
   const params = new URL(req.url, 'http://localhost').searchParams;
   if (params.get('matchId') !== MATCH_ID) return ws.close(1008, 'Match not found');
