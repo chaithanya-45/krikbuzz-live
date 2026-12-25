@@ -85,3 +85,5 @@ dd { margin: 0; overflow-wrap: anywhere; }
   .menu { display: block; }
   .sidebar:not(.open) nav, .sidebar:not(.open) .who { display: none; }
 }
+.group { display: grid; gap: 4px; margin-bottom: 8px; }
+[aria-checked=true] { background: var(--pitch); color: #04210f; }
