@@ -153,7 +153,7 @@ export default function Match({ tab }) {
           <div className="row" key={title}>
             <small className="over-name">{title}</small>
             {overBalls(over).map((b) => <span key={b.seq} className={`ball ${tone(b.label)}`}>{b.label}</span>)}
-            <b>{sum(overBalls(over), 'total')} runs</b>
+            <b>{sum(overBalls(over), 'total')} {sum(overBalls(over), 'total') === 1 ? 'run' : 'runs'}</b>
           </div>
         ))}
       </section>
