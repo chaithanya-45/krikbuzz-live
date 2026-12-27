@@ -1,9 +1,10 @@
-// Real matches from CricketData.org. The free plan allows 100 requests a day,
-// so one result is shared by every visitor for 30 minutes.
-// Two pages per refresh, so wait 30 minutes to stay under the limit.
+// Real matches from CricketData.org. The free plan allows 100 requests a day.
+// Each refresh uses two, so one result is shared by every visitor for 30 minutes.
 const TTL = 30 * 60_000;
 let cache = { at: 0, matches: [], error: null };
 let pending = null;
+
+const indiaVenue = /india|maharashtra|pune|mumbai|delhi|bengaluru|alur|chennai|kolkata|hyderabad|ahmedabad|rajkot|ranchi|indore|verna|jaipur|lucknow/i;
 
 async function refresh(key) {
   try {
@@ -15,19 +16,21 @@ async function refresh(key) {
       return body.data || [];
     };
     const data = (await Promise.all([page(0), page(25)])).flat();
-    const matches = data.map((m) => ({
-      id: m.id,
-      name: m.name,
-      type: (m.matchType || '').toUpperCase(),
-      status: m.status,
-      venue: m.venue,
-      ended: Boolean(m.matchEnded),
-      started: Boolean(m.matchStarted),
-      score: m.score || [],
-    }));
-    const indiaVenue = /india|maharashtra|pune|mumbai|delhi|bengaluru|alur|chennai|kolkata|hyderabad|ahmedabad|rajkot|ranchi|indore|verna|jaipur|lucknow/i;
-    const liveInIndia = matches.filter((m) => m.started && !m.ended && indiaVenue.test(m.venue || ''));
-    cache = { at: Date.now(), matches: liveInIndia, error: null };
+    const matches = data
+      .map((m) => ({
+        id: m.id,
+        name: m.name,
+        type: (m.matchType || '').toUpperCase(),
+        status: m.status,
+        venue: m.venue,
+        ended: Boolean(m.matchEnded),
+        started: Boolean(m.matchStarted),
+        score: m.score || [],
+      }))
+      .filter((m) => m.started && indiaVenue.test(m.venue || ''))
+      // false sorts before true, so live matches come first.
+      .sort((a, b) => a.ended - b.ended);
+    cache = { at: Date.now(), matches, error: null };
   } catch (err) {
     console.error('live matches', err.message);
     // Keep the old list, and wait 30 minutes before trying again to save quota.

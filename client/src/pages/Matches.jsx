@@ -30,14 +30,14 @@ export default function Matches({ onDemo }) {
     <section>
       <h2>Matches</h2>
       <button className="more" onClick={onDemo}>Demo: India vs Australia (ball by ball, predictions, chat)</button>
-      <h2>Real matches</h2>
+      <h2>Real matches in India</h2>
       {!data && !error && <p role="status">Loading matches…</p>}
       {(error || data?.error) && <p role="alert">{error || data.error}</p>}
-      {data && !data.error && data.matches.length === 0 && <p>No live matches in India found right now.</p>}
+      {data && !data.error && data.matches.length === 0 && <p>No recent matches in India found.</p>}
       <div className="matches">
         {data?.matches.map((m) => (
           <button className="match-card" key={m.id} onClick={() => setPicked(m.id)}>
-            <span className="row between"><small>{m.type}</small><span className="badge">LIVE</span></span>
+            <span className="row between"><small>{m.type}</small><span className="badge">{m.ended ? 'RESULT' : 'LIVE'}</span></span>
             <strong>{m.name}</strong>
             {m.score.map((x) => <span key={x.inning}>{scoreLine(x)}</span>)}
             <small>{m.status}</small>
