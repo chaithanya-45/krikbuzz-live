@@ -12,12 +12,17 @@ Live link: https://krikbuzz-live-79gb.onrender.com/
 `npm start` builds and serves the production app. `npm test` runs the tests.
 `node scripts/loadtest.mjs <url>` connects 50 clients for one minute.
 
+## Test login
+- Shared fan-only evaluator account: `round2-fan-4ed48871@krikbuzz.live` / `13290D9569D5F9678A39EC852E5A1100D8B10F6ED7AC41D0`
+- This is a public demo account. Do not store private data in it.
+
 ## Feature status
 | Feature | Status |
 |---|---|
-| Auth and roles, live feed, replay | Done |
+| Auth and roles, live feed, replay | Done; live API and WebSocket checked |
+| Realtime fan-out | 50-client live test passed: 18/18 balls reached all clients; max spread 704 ms; no gaps |
 | Predictions, leaderboard, chat, rate limit | Done |
-| AI commentary, Ask, moderation, innings summary | Done; not verified with a real key |
+| AI commentary, Ask, moderation, innings summary | Built; live output appears to use deterministic fallback, AI generation not verified |
 | Voice Ask, offline scorecard | Done; not verified on the live link |
 | Redis with 2 instances | Tested locally |
 | Wicket push notifications | Built; not verified on a phone |
