@@ -120,3 +120,6 @@ button.more { text-align: left; padding: 14px 16px; border-radius: 12px; line-he
 .match-card { display: grid; gap: 6px; text-align: left; font-weight: 400; padding: 14px 16px; border-radius: 12px; }
 .match-card strong { font-size: 1.05rem; }
 .badge { background: var(--red); color: #fff; border-radius: 99px; padding: 2px 10px; font-size: .75rem; font-weight: 600; }
+.search { display: block; width: 100%; margin-bottom: 12px; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.versus > div + div { text-align: right; }

@@ -1,12 +1,33 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
-const scoreLine = (s) => `${s.inning}: ${s.r}/${s.w} (${s.o})`;
+
+// "A vs B, 3rd T20I, ..." gives ['A', 'B'].
+const teamsOf = (name) => name.split(',')[0].split(' vs ');
+
+function Versus({ match }) {
+  return (
+    <div className="versus">
+      {teamsOf(match.name).map((team) => {
+        const innings = match.score.filter((x) => x.inning.toLowerCase().startsWith(team.toLowerCase()));
+        return (
+          <div key={team}>
+            <strong>{team}</strong>
+            {innings.length === 0 && <p className="muted">No score</p>}
+            {innings.map((x) => <p key={x.inning}><b>{x.r}/{x.w}</b> ({x.o} ov)</p>)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Matches({ onDemo }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [picked, setPicked] = useState(null);
+
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     api('/live').then(setData).catch((err) => setError(err.message));
@@ -20,7 +41,7 @@ export default function Matches({ onDemo }) {
         <h2>{match.name}</h2>
         <p>{match.venue}</p>
         <p><strong>{match.status}</strong></p>
-        {match.score.length === 0 ? <p>No score yet.</p> : match.score.map((s) => <p key={s.inning}>{scoreLine(s)}</p>)}
+        <Versus match={match} />
         <p className="muted">Updated about every 30 minutes. Data from CricketData.org.</p>
       </section>
     );
@@ -34,12 +55,13 @@ export default function Matches({ onDemo }) {
       {!data && !error && <p role="status">Loading matches…</p>}
       {(error || data?.error) && <p role="alert">{error || data.error}</p>}
       {data && !data.error && data.matches.length === 0 && <p>No recent matches in India found.</p>}
+      <input className="search" type="search" aria-label="Search matches" placeholder="Search team or ground" value={search} onChange={(e) => setSearch(e.target.value)} />
       <div className="matches">
-        {data?.matches.map((m) => (
+        {data?.matches.filter((m) => `${m.name} ${m.venue}`.toLowerCase().includes(search.toLowerCase())).map((m) => (
           <button className="match-card" key={m.id} onClick={() => setPicked(m.id)}>
             <span className="row between"><small>{m.type}</small><span className="badge">{m.ended ? 'RESULT' : 'LIVE'}</span></span>
             <strong>{m.name}</strong>
-            {m.score.map((x) => <span key={x.inning}>{scoreLine(x)}</span>)}
+            <Versus match={m} />
             <small>{m.status}</small>
           </button>
         ))}
