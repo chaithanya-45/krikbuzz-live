@@ -12,6 +12,7 @@ import { User, Match, Ball, Prediction, Chat, initModels } from './models.js';
 import { publicUser, signToken, hashPassword, verifyLogin, requireUser, requireAdmin } from './auth.js';
 import { createHub } from './hub.js';
 import { createBus, allowChat } from './bus.js';
+import { liveMatches } from './live.js';
 import { initPush, publicKey, saveSubscription, removeSubscription, notifyWicket } from './push.js';
 import { moderate } from './moderation.js';
 import { templateCommentary, writeCommentary } from './commentary.js';
@@ -65,7 +66,8 @@ async function bowl() {
   if (delivery.inningsComplete) await summarise(delivery);
 
   // AI commentary runs in the background and never delays the feed.
-  writeCommentary(data)
+  // Skip the AI call when nobody is watching, to save quota.
+  (bus.client || hub.size(MATCH_ID) ? writeCommentary(data) : Promise.resolve(data.commentary))
     .then(async (commentary) => {
       if (commentary === data.commentary) return;
       await Ball.updateOne({ _id: doc._id }, { commentary });
@@ -168,6 +170,8 @@ app.post('/api/auth/login', wrap(async (req, res) => {
   if (!(await verifyLogin(user, String(req.body?.password || '')))) return fail(res, 401, 'Wrong email or password');
   res.json({ token: signToken(user), user: publicUser(user) });
 }));
+
+app.get('/api/live', wrap(async (_req, res) => res.json(await liveMatches())));
 
 app.get('/api/push/key', (_req, res) => res.json({ key: publicKey() }));
 
@@ -311,7 +315,8 @@ wss.on('connection', async (ws, req) => {
   ws.on('error', () => {});
   const params = new URL(req.url, 'http://localhost').searchParams;
   if (params.get('matchId') !== MATCH_ID) return ws.close(1008, 'Match not found');
-  const since = Number(params.get('since')) || 0;
+  // Without ?since, start from now instead of replaying every stored ball.
+  const since = params.has('since') ? Number(params.get('since')) || 0 : (await current()).seq;
   // Buffer live messages while the missed balls are read, then send both in order.
   const sub = hub.add(MATCH_ID, ws, since);
   try {

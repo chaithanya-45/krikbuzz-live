@@ -41,6 +41,8 @@ export function detectIntent(question) {
   const q = normalise(question);
   if (!q) return { intent: 'empty' };
   if (/\b(weather|pitch|umpire|crowd|ticket|dream11|highlight package)\b/.test(q)) return { intent: 'refuse' };
+  // Questions about other matches or past years are not in this ball feed.
+  if (/\b(19|20)\d\d\b|\b(world cup|ipl|yesterday|career|last match)\b/.test(q)) return { intent: 'refuse' };
   if (/\b(who will win|wholl win|who ll win|going to win|gonna win|predict the winner|who wins)\b/.test(q)) {
     return { intent: 'refuse' };
   }

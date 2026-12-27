@@ -3,10 +3,11 @@ import Login from './pages/Login.jsx';
 import Match from './pages/Match.jsx';
 import Account from './pages/Account.jsx';
 import Settings from './pages/Settings.jsx';
+import Matches from './pages/Matches.jsx';
 import { turnOffAlerts } from './Alerts.jsx';
 
 const GROUPS = {
-  Match: [['Live', '🔴'], ['Scorecard', '📋'], ['Players', '🔍']],
+  Match: [['Matches', '🏠'], ['Live', '🔴'], ['Scorecard', '📋'], ['Players', '🔍']],
   Fans: [['Predict', '🎯'], ['Ask', '💬'], ['Chat', '👥']],
   You: [['Account', '👤'], ['Settings', '⚙️']],
 };
@@ -21,7 +22,7 @@ function savedUser() {
 
 export default function App() {
   const [user, setUser] = useState(savedUser);
-  const [view, setView] = useState('Live');
+  const [view, setView] = useState('Matches');
   const [menu, setMenu] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
 
@@ -40,7 +41,7 @@ export default function App() {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
-    setView('Live');
+    setView('Matches');
   };
 
   if (!user) {
@@ -52,7 +53,7 @@ export default function App() {
     );
   }
 
-  const matchView = view !== 'Account' && view !== 'Settings';
+  const matchView = !['Matches', 'Account', 'Settings'].includes(view);
   return (
     <div className="shell">
       <aside className={menu ? 'sidebar open' : 'sidebar'}>
@@ -80,6 +81,7 @@ export default function App() {
       <main>
         {/* The match stays mounted so the live connection is not dropped. */}
         <div hidden={!matchView}><Match tab={view} /></div>
+        {view === 'Matches' && <Matches onDemo={() => setView('Live')} />}
         {view === 'Account' && <Account user={user} onUpdate={signIn} onSignOut={signOut} />}
         {view === 'Settings' && <Settings theme={theme} onTheme={setTheme} />}
       </main>
