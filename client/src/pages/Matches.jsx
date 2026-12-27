@@ -21,7 +21,7 @@ export default function Matches({ onDemo }) {
         <p>{match.venue}</p>
         <p><strong>{match.status}</strong></p>
         {match.score.length === 0 ? <p>No score yet.</p> : match.score.map((s) => <p key={s.inning}>{scoreLine(s)}</p>)}
-        <p className="muted">Updated about every 15 minutes. Data from CricketData.org.</p>
+        <p className="muted">Updated about every 30 minutes. Data from CricketData.org.</p>
       </section>
     );
   }
@@ -33,14 +33,17 @@ export default function Matches({ onDemo }) {
       <h2>Real matches</h2>
       {!data && !error && <p role="status">Loading matches…</p>}
       {(error || data?.error) && <p role="alert">{error || data.error}</p>}
-      {data && !data.error && data.matches.length === 0 && <p>No current matches.</p>}
-      {data?.matches.map((m) => (
-        <button className="more" key={m.id} onClick={() => setPicked(m.id)}>
-          {m.name}
-          <br />
-          <small>{m.status}</small>
-        </button>
-      ))}
+      {data && !data.error && data.matches.length === 0 && <p>No live matches in India found right now.</p>}
+      <div className="matches">
+        {data?.matches.map((m) => (
+          <button className="match-card" key={m.id} onClick={() => setPicked(m.id)}>
+            <span className="row between"><small>{m.type}</small><span className="badge">LIVE</span></span>
+            <strong>{m.name}</strong>
+            {m.score.map((x) => <span key={x.inning}>{scoreLine(x)}</span>)}
+            <small>{m.status}</small>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
